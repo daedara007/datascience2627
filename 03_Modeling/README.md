@@ -1,56 +1,69 @@
 # 🤖 Bab 4 & 5 - Pemodelan & Evaluasi Klasifikasi Risiko Gangguan Tidur
 
-Direktori ini berisi implementasi pipeline **Modeling (Bab 4)**, **Evaluation (Bab 5)**, dan **Inference (Bab 6)** sesuai metodologi CRISP-DM dan rubrik penilaian Proyek Akhir Sains Data (IF2515403).
+Direktori ini berisi implementasi pipeline **Modeling (Bab 4)**, **Evaluation (Bab 5)**, dan **Inference (Bab 6)** sesuai metodologi CRISP-DM dan rubrik penilaian Proyek Akhir Sains Data (IF2515403), telah direvisi agar **bebas *CV leakage*** dan **bebas *test-set peeking***.
 
 ---
 
 ## 📂 Berkas Modul & Notebook
 
-- **`Data_Sains_Kel_2_Final.ipynb`**: Notebook komprehensif tunggal (end-to-end) menggabungkan Business Understanding, Data Understanding, Data Preparation, Modeling 3 Skenario, Evaluasi, Hyperparameter Tuning, Feature Importance, dan Uji Inferensi Data Baru sesuai format template resmi.
+- **`Data_Sains_Kel_2_Final.ipynb`**: Notebook komprehensif tunggal (*end-to-end*) menggabungkan Business Understanding, Data Understanding, Data Preparation, Modeling 3 Skenario (dengan 3-Fold Stratified CV), Audit Strategi Imbalanced, Evaluasi, Hyperparameter Tuning bebas leakage, Feature Importance, dan Uji Inferensi Data Baru.
 - **`modeling_classification.ipynb`**: Notebook modular khusus tahap modeling dan evaluasi yang langsung memuat artefak pra-proses dari `02_Data_Preparation`.
-- **`model_comparison_results.csv`**: Tabel metrik komparasi lengkap dari 9 kombinasi eksperimen ($3 \text{ Model} \times 3 \text{ Skenario}$).
+- **`model_comparison_results.csv`**: Tabel metrik komparasi lengkap (3-Fold CV & Holdout Test) dari 9 kombinasi eksperimen ($3 \text{ Model} \times 3 \text{ Skenario}$).
 
 ---
 
-## 🎯 3 Skenario Pemodelan (Sesuai Panduan & Rubrik)
+## 🎯 3 Skenario Pemodelan & Validasi Bebas Leakage
+
+Seluruh pemilihan model, pemilihan skenario, dan *hyperparameter tuning* dilakukan melalui **3-Fold Stratified Cross-Validation pada 80.000 data latih asli (pra-SMOTE-NC)** menggunakan **`class_weight='balanced'`**. Data uji holdout (**20.000 sampel murni**) dikunci untuk pelaporan evaluasi final.
 
 1. **Skenario 1 (Pembersihan Dasar / All Features - 66 Kolom)**:
-   Menggunakan seluruh fitur setelah One Hot Encoding 7 fitur teks, transformasi Yeo-Johnson, dan RobustScaler.
+   Seluruh fitur setelah imputasi KNN/modus, transformasi Yeo-Johnson, RobustScaler, dan One-Hot Encoding 7 fitur teks.
 2. **Skenario 2 (Feature Selection - 49 Kolom Terpilih)**:
-   Menggunakan fitur terpilih hasil seleksi statistik ANOVA (numerik) dan Chi-Square (kategorikal/biner) pada persentil 75% terbaik.
+   Fitur terpilih hasil seleksi statistik ANOVA (numerik) dan Chi-Square (kategorikal/biner) pada persentil 75% terbaik.
 3. **Skenario 3 (Dimensionality Reduction - PCA 95% Variansi - 31 Komponen)**:
-   Menggunakan komponen utama ortogonal hasil Principal Component Analysis.
+   Komponen utama ortogonal hasil Principal Component Analysis (mempertahankan 95,05% variansi train).
 
 ---
 
-## 🧠 3 Algoritma Machine Learning
+## 🧠 3 Algoritma Machine Learning (`class_weight='balanced'`)
 
-- **Model A**: **Logistic Regression** (Baseline Linear Model)
-- **Model B**: **Random Forest Classifier** (Ensemble Bagging)
-- **Model C**: **HistGradientBoosting Classifier** (Ensemble Boosting / LightGBM-based)
+- **Model A**: **Logistic Regression** (*Baseline Linear Model*)
+- **Model B**: **Random Forest Classifier** (*Ensemble Bagging*, `n_estimators=100`, `max_depth=16`)
+- **Model C**: **HistGradientBoosting Classifier** (*Ensemble Boosting / LightGBM-based*)
 
 ---
 
-## 📊 Hasil Evaluasi Komparatif (Data Uji Holdout 20.000 Sampel)
+## 📊 Hasil Evaluasi Komparatif (3-Fold Stratified CV & Holdout 20.000 Sampel)
 
-| Skenario | Model | Accuracy | Balanced Accuracy | Macro F1-Score | Macro Precision | Macro Recall | Recall (Severe) | Waktu Training |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| **Skenario 1 (All Features - 66)** | Logistic Regression | 76.95% | 70.79% | 0.6756 | 0.6539 | 0.7079 | 72.69% | 3.68 s |
-| Skenario 1 (All Features - 66) | Random Forest | 81.10% | 73.23% | 0.7173 | 0.7080 | 0.7323 | 66.67% | 38.30 s |
-| Skenario 1 (All Features - 66) | HistGradientBoosting | 85.53% | 76.75% | 0.7565 | 0.7476 | 0.7675 | 71.09% | 6.18 s |
-| **Skenario 2 (Feature Selection - 49)** | Logistic Regression | 76.93% | 70.75% | 0.6742 | 0.6521 | 0.7075 | 72.45% | 4.38 s |
-| Skenario 2 (Feature Selection - 49) | Random Forest | 81.94% | 74.64% | 0.7295 | 0.7187 | 0.7464 | 69.00% | 33.32 s |
-| **Skenario 2 (Feature Selection - 49)** | **HistGradientBoosting (Best)** | **85.55%** | **77.12%** | **0.7590** | **0.7491** | **0.7712** | **72.45%** | **4.52 s** |
-| **Skenario 3 (PCA 95% - 31)** | Logistic Regression | 75.88% | 69.91% | 0.6618 | 0.6373 | 0.6991 | 73.92% | 0.96 s |
-| Skenario 3 (PCA 95% - 31) | Random Forest | 76.60% | 68.99% | 0.6686 | 0.6536 | 0.6899 | 66.54% | 8.43 s |
-| Skenario 3 (PCA 95% - 31) | HistGradientBoosting | 78.10% | 70.67% | 0.6819 | 0.6634 | 0.7067 | 70.97% | 3.13 s |
+| Skenario | Model | CV Macro F1 | CV Bal. Acc | Test Accuracy | Test Bal. Acc | Test Macro F1 | Recall `Severe` | Recall `Moderate` | Waktu Fit |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Skenario 1 (All - 66)** | Logistic Regression | 0.6777 | 71.82% | 77.05% | 71.66% | 0.6780 | 74.54% | 58.55% | 2.10 s |
+| Skenario 1 (All - 66) | Random Forest | 0.7368 | 73.58% | 82.70% | 73.98% | 0.7393 | 64.08% | 63.31% | 19.98 s |
+| Skenario 1 (All - 66) | HistGradientBoosting | 0.7707 | 78.70% | 86.15% | 79.34% | 0.7769 | 74.66% | 69.04% | 10.06 s |
+| **Skenario 2 (FS - 49)** | Logistic Regression | 0.6776 | 71.83% | 77.17% | 71.94% | 0.6804 | 75.28% | 58.80% | 1.62 s |
+| Skenario 2 (FS - 49) | Random Forest | 0.7456 | 74.55% | 83.59% | 74.98% | 0.7485 | 64.70% | 65.06% | 17.48 s |
+| **Skenario 2 (FS - 49)** | **HistGradientBoosting (Best CV)** | **0.7716** | **78.91%** | **85.87%** | **79.09%** | **0.7717** | **74.91%** | **68.49%** | **7.04 s** |
+| **Skenario 3 (PCA - 31)** | Logistic Regression | 0.6552 | 69.87% | 75.86% | 70.05% | 0.6598 | 74.42% | 54.34% | 1.95 s |
+| Skenario 3 (PCA - 31) | Random Forest | 0.6789 | 67.39% | 78.06% | 67.84% | 0.6813 | 59.04% | 52.23% | 6.24 s |
+| Skenario 3 (PCA - 31) | HistGradientBoosting | 0.6870 | 70.81% | 78.50% | 70.94% | 0.6863 | 69.50% | 55.66% | 11.95 s |
 
-### 🏆 Kesimpulan Model Terbaik:
-- **HistGradientBoosting pada Skenario 2** adalah kombinasi terbaik dengan akurasi **85.55%** dan Macro F1 **0.7590**.
-- **Skenario 3 (PCA)** menurunkan performa pada seluruh model karena variansi ortogonal tidak mempertahankan batas pemisah non-linear antarkelas seefektif ANOVA + Chi-Square.
-- **Top 5 Fitur Paling Berpengaruh (Permutation Importance)**:
-  1. `mental_health_condition` (Kondisi kesehatan mental: Healthy vs Anxiety/Depression)
-  2. `bmi` (Indeks massa tubuh - risiko apnea tidur)
-  3. `sleep_duration_hrs` (Durasi tidur harian)
-  4. `cognitive_performance_score` (Skor performa kognitif)
-  5. `wake_episodes_per_night` (Frekuensi terbangun di malam hari)
+### 🔬 Audit Strategi Penanganan Imbalanced (HGB — Skenario 2, 49 Fitur)
+
+| Strategi | Baris Train | Test Accuracy | Test Bal. Acc | Test Macro F1 | Recall `Severe` | Recall `Moderate` | Waktu Fit |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1. Tanpa Penyeimbangan (`class_weight=None`) | 80.000 | 87.93% | 75.83% | 0.7781 | 66.42% | 55.12% | 4.48 s |
+| 2. Resampling SMOTE-NC (Artefak Balanced) | 173.300 | 85.55% | 77.12% | 0.7590 | 72.45% | 62.29% | 11.05 s |
+| **3. `class_weight='balanced'` (Terpilih)** | **80.000** | **85.87%** | **79.09%** | **0.7717** | **74.91%** | **68.49%** | **7.04 s** |
+
+### 🏆 Kesimpulan Model Final (Setelah Hyperparameter Tuning Bebas Leakage)
+- **Model Terpilih (by 3-Fold CV)**: **HistGradientBoosting (`class_weight='balanced'`) pada Skenario 2 (49 fitur)**.
+- **Hasil Tuning (`RandomizedSearchCV`, 3-Fold CV pada penuh 80.000 train asli)**:
+  - Parameter optimal: `max_iter=200`, `learning_rate=0.08`, `max_leaf_nodes=45`, `min_samples_leaf=20`, `l2_regularization=0.5`.
+  - Performa meningkat pada **CV Macro F1** (`0.7716` → **`0.7729`**), **Test Accuracy** (`85.87%` → **`86.02%`**), dan **Test Macro F1** (`0.7717` → **`0.7742`**; F1 `Severe` **0.7376**, F1 `Moderate` **0.5996**).
+  - **Trade-off Jujur**: **Balanced Accuracy** (`79.09%` → `79.00%`) dan **Recall `Severe`** (`74.91%` → `74.17%`) turun tipis karena objektif optimasi adalah `f1_macro` menyeluruh (Precision `Severe` naik ke `73.36%`).
+- **Top 5 Fitur Paling Berpengaruh (Permutation Importance pada 5.000 sampel holdout)**:
+  1. `sleep_duration_hrs` (`0.1198`)
+  2. `bmi` (`0.1191`)
+  3. `mental_health_condition_Healthy` (`0.1051`)
+  4. `sleep_latency_mins` (`0.0786`)
+  5. `cognitive_performance_score` (`0.0605`)
