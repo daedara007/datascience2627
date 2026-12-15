@@ -1,6 +1,6 @@
 # 🤖 Bab 4 & 5 - Pemodelan & Evaluasi Klasifikasi Risiko Gangguan Tidur
 
-Direktori ini berisi implementasi pipeline **Modeling (Bab 4)**, **Evaluation (Bab 5)**, dan **Inference (Bab 6)** sesuai metodologi CRISP-DM dan rubrik penilaian Proyek Akhir Sains Data (IF2515403), telah direvisi agar **bebas *CV leakage*** dan **bebas *test-set peeking***.
+Direktori ini berisi implementasi pipeline **Modeling (Bab 4)**, **Evaluation (Bab 5)**, dan **Inference (Bab 6)** sesuai metodologi CRISP-DM dan rubrik penilaian Proyek Akhir Sains Data (IF2515403), telah direvisi agar **bebas *holdout leakage***, **bebas *SMOTE-NC CV leakage***, dan **bebas *test-set peeking***.
 
 ---
 
@@ -14,7 +14,7 @@ Direktori ini berisi implementasi pipeline **Modeling (Bab 4)**, **Evaluation (B
 
 ## 🎯 3 Skenario Pemodelan & Validasi Bebas Leakage
 
-Seluruh pemilihan model, pemilihan skenario, dan *hyperparameter tuning* dilakukan melalui **3-Fold Stratified Cross-Validation pada 80.000 data latih asli (pra-SMOTE-NC)** menggunakan **`class_weight='balanced'`**. Data uji holdout (**20.000 sampel murni**) dikunci untuk pelaporan evaluasi final.
+Seluruh pemilihan model, pemilihan skenario, dan *hyperparameter tuning* dilakukan melalui **3-Fold Stratified Cross-Validation pada 80.000 data latih asli (pra-SMOTE-NC)** menggunakan **`class_weight='balanced'`** (dengan catatan praproses imputasi, Yeo-Johnson, RobustScaler, OHE, seleksi fitur, dan PCA telah di-*fit* pada 80.000 data latih asli di Bab 3; data uji holdout **20.000 sampel murni** dikunci penuh hingga evaluasi final).
 
 1. **Skenario 1 (Pembersihan Dasar / All Features - 66 Kolom)**:
    Seluruh fitur setelah imputasi KNN/modus, transformasi Yeo-Johnson, RobustScaler, dan One-Hot Encoding 7 fitur teks.
@@ -55,7 +55,9 @@ Seluruh pemilihan model, pemilihan skenario, dan *hyperparameter tuning* dilakuk
 | 2. Resampling SMOTE-NC (Artefak Balanced) | 173.300 | 85.55% | 77.12% | 0.7590 | 72.45% | 62.29% | 11.05 s |
 | **3. `class_weight='balanced'` (Terpilih)** | **80.000** | **85.87%** | **79.09%** | **0.7717** | **74.91%** | **68.49%** | **7.04 s** |
 
-### 🏆 Kesimpulan Model Final (Setelah Hyperparameter Tuning Bebas Leakage)
+> **Catatan Audit:** Meskipun strategi *Tanpa Penyeimbangan* memiliki Test Macro F1 sedikit lebih tinggi (`0.7781`), keunggulan tersebut hanya berasal dari kelas mayoritas (`Healthy` F1 `0.9494`, `Mild` F1 `0.8496`), sementara **melewatkan 44,9% kasus `Moderate` (Recall `55.12%`, F1 `0.5903`) dan 33,6% kasus `Severe` (Recall `66.42%`, F1 `0.7229`)**. Model final `class_weight='balanced'` justru unggul pada **F1 kedua kelas berisiko** (`Moderate` F1 `0.5996`, `Severe` F1 `0.7376`) serta menaikkan Recall `Moderate` **+13,31%** dan Recall `Severe` **+7,75%**, sehingga jauh lebih sesuai untuk tujuan deteksi dini preventif di Bab 1.
+
+### 🏆 Kesimpulan Model Final (Setelah Hyperparameter Tuning Bebas SMOTE-NC & Holdout Leakage)
 - **Model Terpilih (by 3-Fold CV)**: **HistGradientBoosting (`class_weight='balanced'`) pada Skenario 2 (49 fitur)**.
 - **Hasil Tuning (`RandomizedSearchCV`, 3-Fold CV pada penuh 80.000 train asli)**:
   - Parameter optimal: `max_iter=200`, `learning_rate=0.08`, `max_leaf_nodes=45`, `min_samples_leaf=20`, `l2_regularization=0.5`.
