@@ -14,6 +14,17 @@ Dataset terdiri dari **100.000 observasi** dengan **31 fitur prediktor** dan **1
 
 ---
 
+## 👥 Tim Penyusun (Kelompok 2)
+
+| Nama | NIM | GitHub |
+|---|---|---|
+| Rahmahdaniah Fitri | 11231084 | [@madanyah](https://github.com/madanyah) |
+| Marsa Naufal | 04231047 | [@Amertaa](https://github.com/Amertaa) |
+| Kevin Jonathan Wijaya | 11241040 | [@daedara007](https://github.com/daedara007) |
+| Muhammad Fauzan Akmal | 11241054 | [@delynsya](https://github.com/delynsya) |
+
+---
+
 ## 📂 Struktur Repositori
 
 Repositori ini disusun secara modular berdasarkan tahapan siklus **CRISP-DM** untuk memudahkan kolaborasi tim dan proses *Pull Request* (PR) ke branch `main`:
@@ -23,6 +34,7 @@ Sains Data/
 ├── .gitignore                      # Mengabaikan virtual environment (.venv) & cache
 ├── README.md                       # Dokumentasi utama proyek & panduan alur kerja
 ├── dataset_GANGGUAN_TIDUR.csv      # Dataset mentah tugas (100.000 baris x 32 kolom, ~10% missing value)
+├── knn_imputation.py               # Modul ScaledKNNImputer kustom untuk pipeline imputasi & load model
 │
 ├── 01_Data_Understanding/          # [BAB 2] Eksplorasi & Pemahaman Data
 │   ├── Sains_data.ipynb            # Notebook analisis eksploratif komprehensif (Bab 1 & Bab 2)
@@ -30,13 +42,22 @@ Sains Data/
 │   └── dataset_GANGGUAN_TIDUR.csv  # Salinan dataset lokal modul
 │
 ├── 02_Data_Preparation/            # [BAB 3] Penyiapan & Rekayasa Data
-│   ├── README.md                   # Dokumentasi ringkas modul penyiapan data
-│   ├── data_preparation.ipynb      # Notebook pipeline imputasi KNN & SMOTE-NC
+│   ├── README.md                   # Dokumentasi modul penyiapan data & seleksi fitur
+│   ├── data_preparation.ipynb      # Notebook pipeline imputasi KNN, transformasi & SMOTE-NC
+│   ├── artifacts_ohe/              # Artefak One-Hot Encoding (66 fitur)
+│   ├── artifacts_feature_selection/# Artefak ANOVA + Chi-Square (49 fitur terpilih)
+│   ├── artifacts_pca/              # Artefak PCA 95% variansi (31 komponen)
 │   ├── dataset_imputed.csv         # Artefak dataset hasil imputasi utuh (100k baris x 32 kolom)
 │   └── dataset_balanced.csv        # Artefak dataset seimbang hasil SMOTE-NC (216k baris x 32 kolom)
 │
-└── 03_Modeling/                    # [BAB 4] Pemodelan & Evaluasi (Tahap Selanjutnya)
-    └── README.md                   # Panduan eksperimen model klasifikasi tim
+└── 03_Modeling/                    # [BAB 4-6] Pemodelan, Evaluasi & Deployment
+    ├── README.md                   # Dokumentasi hasil modeling, tindak lanjut asistensi & cara load model
+    ├── Data_Sains_Kel_2_Final.ipynb# Notebook end-to-end final (Bab 1-6 + evaluasi & audit pasca-asistensi)
+    ├── modeling_classification.ipynb # Notebook modular khusus Bab 4-6
+    ├── best_model_hgb_s2.joblib    # Model terbaik tersimpan (HGB Tuned Skenario 2 + pipeline preprocessing)
+    ├── model_comparison_results.csv# Komparasi 9 model baseline (3 Algoritma x 3 Skenario)
+    ├── test_imbalanced_vs_balanced_comparison.csv   # Evaluasi Test Asli vs Test Balanced SMOTE-NC
+    └── train_original_vs_balanced_comparison.csv  # Komparasi Train Asli vs SMOTE-NC vs class_weight
 ```
 
 ---
@@ -71,15 +92,17 @@ Aktifkan virtual environment dan pasang pustaka yang diperlukan:
 .venv\Scripts\activate
 
 # Instalasi paket utama
-pip install pandas numpy matplotlib seaborn scikit-learn imbalanced-learn jupyter
+pip install pandas numpy matplotlib seaborn scikit-learn imbalanced-learn joblib jupyter
 ```
 
 ### 3. Menjalankan Notebook
 Jalankan Jupyter Notebook atau buka di IDE (VS Code / Antigravity):
-1. **Buka modul eksplorasi**:  
-   `01_Data_Understanding/Sains_data.ipynb` untuk melihat statistik deskriptif dan visualisasi EDA.
-2. **Buka modul persiapan data**:  
-   `02_Data_Preparation/data_preparation.ipynb` untuk meninjau atau mereproduksi imputasi data dan penyeimbangan kelas.
+1. **Notebook lengkap (end-to-end)**:  
+   `03_Modeling/Data_Sains_Kel_2_Final.ipynb` untuk meninjau keseluruhan alur dari Business Understanding hingga Evaluasi & Deployment.
+2. **Modul per tahap**:  
+   - `01_Data_Understanding/Sains_data.ipynb` untuk statistik deskriptif & visualisasi EDA.  
+   - `02_Data_Preparation/data_preparation.ipynb` untuk mereproduksi imputasi KNN, transformasi, dan SMOTE-NC.  
+   - `03_Modeling/modeling_classification.ipynb` untuk melatih ulang, mengevaluasi, dan menguji model tersimpan (`best_model_hgb_s2.joblib`).
 
 ---
 
